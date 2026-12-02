@@ -13,6 +13,8 @@ npm.cmd --prefix frontend run dev
 
 Open the localhost URL printed by Vite. Use **Try sample match** to try the synthetic race, select a clip, and click **Export reel**. Keep the tab open until rendering finishes.
 
+The program monitor can play the full recording. Selecting a timeline clip seeks to that moment. **Export reel** assembles the enabled highlights and mixes synthesized commentary into the MP4. Progress and the download link appear beside the export controls.
+
 ## Session privacy
 
 Recordings, decoded analysis windows, timeline edits, and generated reels live in the tab's working memory. The renderer reads the source using a read-only file mount and discards its temporary worker filesystem after each operation. **Clear session**, refreshing, or closing the page releases the current session. An explicit **Download MP4** or **Download match JSON** saves a copy you control. Existing imported files and files created using earlier versions are retained on your device.
@@ -35,7 +37,7 @@ npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
 ```
 
-After building the frontend, run the browser integration test with an installed Chrome browser. It starts a temporary static server and uses a simulated screen capture.
+After building the frontend, run the browser integration test with Chrome and the Python dependencies installed in `.venv`. It starts a temporary static server, generates a silent gameplay fixture to verify the narration audio, and uses a simulated screen capture.
 
 ```powershell
 node frontend/tests/private-session.mjs

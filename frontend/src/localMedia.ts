@@ -147,26 +147,44 @@ export function render(file:File,match:Match,clips:Clip[],signal:AbortSignal,sta
     const persona=personas.indexOf(match.persona);
     const parts:string[]=[];
     for(const [index,clip] of clips.entries()){
-      status("Rendering locally · clip "+(index+1)+" of "+clips.length);
+      const label="Rendering clip "+(index+1)+" of "+clips.length;
+      status("Preparing commentary · clip "+(index+1)+" of "+clips.length);
       const duration=clip.end-clip.start;
       const line=lines[persona][acts.indexOf(clip.act)].split(" ").slice(0,Math.floor(duration*2.1)).join(" ");
-      const voice=await synthesize({
-        arguments:["-s",persona===0?"175":"155","-p",persona===2?"40":"52","-v","en-us","-w","/voice.wav",line||" "],
-        locateFile:()=>new URL(speechWasm,location.href).href,
-      });
-      const speech=voice.FS.readFile("/voice.wav");
-      const header=new DataView(speech.buffer,speech.byteOffset,speech.byteLength);
-      const tempo=Math.max(1,Math.max(0,speech.length-44)/header.getUint32(28,true)/(duration*.96));
-      await ff.writeFile("voice.wav",speech);
+      let tempo=1;
+      let voiceInput=["-f","lavfi","-i","anullsrc=r=44100:cl=mono"];
+      if(line){
+        try{
+          const voice=await synthesize({
+            arguments:["-s",persona===0?"175":"155","-p",persona===2?"40":"52","-v","en-us","-w","/voice.wav",line],
+            locateFile:()=>new URL(speechWasm,location.href).href,
+          });
+          const speech=voice.FS.readFile("/voice.wav");
+          const header=new DataView(speech.buffer,speech.byteOffset,speech.byteLength);
+          tempo=Math.max(1,Math.max(0,speech.length-44)/header.getUint32(28,true)/(duration*.96));
+          await ff.writeFile("voice.wav",speech);
+          voiceInput=["-i","voice.wav"];
+        }catch(error){throw new Error("Could not generate local commentary. "+String(error))}
+      }
       await ff.writeFile("caption.png",await overlay(w,h,clip,line));
       const video=vertical?`[0:v]split[b][f];[b]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=16[bg];[f]scale=${w}:${h}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2`:`[0:v]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`;
       const game=match.audio?"[0:a]aresample=44100":"anullsrc=r=44100:cl=stereo";
       const filters=video+`,setsar=1,fps=24,zoompan=z='1+0.035*max(0,1-abs(on/24-${(clip.peak-clip.start).toFixed(3)})/0.4)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=${w}x${h}:fps=24[base];[base][1:v]overlay,fade=t=out:st=${Math.max(0,duration-.1)}:d=0.1,format=yuv420p[v];`+
-        `${game},apad,atrim=duration=${duration}[g];[2:a]atempo=${tempo},aresample=44100,apad,atrim=duration=${duration},asplit[key][voice];[g][key]sidechaincompress=threshold=0.02:ratio=8[duck];[duck][voice]amix=normalize=0[a]`;
+        `${game},apad,atrim=duration=${duration}[g];[2:a]atempo=${tempo},aresample=44100,apad,atrim=duration=${duration},asplit[key][voice];[g][key]sidechaincompress=threshold=0.02:ratio=8[duck];[duck][voice]amix=normalize=0,alimiter=limit=0.95[a]`;
       const name="clip"+index+".mp4";
-      await run(ff,["-ss",String(clip.start),"-t",String(duration),"-i",input,"-i","caption.png","-i","voice.wav","-filter_complex",filters,"-map","[v]","-map","[a]","-t",String(duration),"-c:v","libx264","-threads","1","-preset","ultrafast","-crf","23","-c:a","aac","-ac","2",name]);
+      let percent=0;
+      const progress=({time}:{time:number})=>{
+        const next=Math.min(99,Math.floor(time/1e6/duration*100));
+        if(next>percent){percent=next;status(label+" · "+percent+"%")}
+      };
+      status(label);
+      ff.on("progress",progress);
+      try{
+        await run(ff,["-ss",String(clip.start),"-t",String(duration),"-i",input,"-i","caption.png",...voiceInput,"-filter_complex",filters,"-map","[v]","-map","[a]","-t",String(duration),"-c:v","libx264","-threads","1","-preset","ultrafast","-crf","23","-c:a","aac","-ac","2",name]);
+      }finally{ff.off("progress",progress)}
       parts.push("file '"+name+"'");
     }
+    status("Assembling the MP4…");
     await ff.writeFile("clips.txt",parts.join("\n"));
     await run(ff,["-f","concat","-safe","1","-i","clips.txt","-c","copy","-movflags","+faststart","reel.mp4"]);
     return new Blob([new Uint8Array(await bytes(ff,"reel.mp4"))],{type:"video/mp4"});
