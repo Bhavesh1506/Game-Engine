@@ -1,28 +1,29 @@
 # Apex Cut Studio
 
-A local-first esports replay editor that detects gameplay highlights, builds a story timeline, and renders narrated landscape and vertical MP4s.
+The studio runs entirely in the current browser tab. Import a gameplay file or select **Record session** to capture a screen or tab. Browser FFmpeg analyzes the recording and exports narrated landscape or vertical MP4s. The app loads its code, offline voice synthesizer, and renderer from the same site.
 
-## Run locally
+## Run on your computer
 
-With Python 3.13 and Node.js 22, run these commands from the repository root in PowerShell.
+Install Node.js 22 and run these commands from the repository root in PowerShell.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 npm.cmd --prefix frontend ci
-npm.cmd --prefix frontend run build
-.\.venv\Scripts\python.exe -m uvicorn studio.app:app --host 127.0.0.1 --port 8000
+npm.cmd --prefix frontend run dev
 ```
 
-Open [the studio](http://127.0.0.1:8000/). The first visit generates and analyzes the sample race. Use **Import footage** for MP4, MKV, or WebM, or **Record session** in a compatible browser.
+Open the localhost URL printed by Vite. Use **Try sample match** to try the synthetic race, select a clip, and click **Export reel**. Keep the tab open until rendering finishes.
 
-## Host the studio
+## Session privacy
 
-1. Run the included Dockerfile on a container host and mount persistent storage at `/data`. Give the API an HTTPS origin. The backend uses one server process and a writable workspace for its manifests, media, and cached renders.
-2. Import the GitHub repository on Vercel. Set the project root to `frontend` and set `VITE_API_ORIGIN` to the API's HTTPS origin before building.
-3. Set `STUDIO_ORIGINS` on the backend to the Vercel frontend's exact origin. Use a comma-separated list if you have multiple approved frontend origins.
+Recordings, decoded analysis windows, timeline edits, and generated reels live in the tab's working memory. The renderer reads the source using a read-only file mount and discards its temporary worker filesystem after each operation. **Clear session**, refreshing, or closing the page releases the current session. An explicit **Download MP4** or **Download match JSON** saves a copy you control. Existing imported files and files created using earlier versions are retained on your device.
 
-The media service is designed for a trusted workspace. Configure access control at the hosting layer before exposing it to untrusted users. Vercel serves the static frontend, and the browser sends uploads and receives media directly from the API.
+Long sessions depend on the device's available memory. The app analyzes downsampled frames and audio in 30-second blocks. The browser edition exports 960?540 or 540?960 at 24 fps. Screen recording requires localhost or HTTPS and browser permission to capture the selected surface. Audio availability depends on the surface and browser.
+
+## Deploy the static frontend
+
+Import this repository in Vercel, set the root directory to `frontend`, and select the Vite preset. Build with `npm run build` and serve `dist`. The site requires only static hosting. Visitors process footage on their own devices. The studio uses zero API keys or backend environment variables.
+
+The Python media pipeline remains available separately for native batch processing and its synthetic test fixtures. The web studio operates independently.
 
 ## Verification
 
@@ -32,4 +33,10 @@ The media service is designed for a trusted workspace. Configure access control 
 .\.venv\Scripts\python.exe -m mypy studio scripts
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
+```
+
+After building the frontend, run the browser integration test with an installed Chrome browser. It starts a temporary static server and uses a simulated screen capture.
+
+```powershell
+node frontend/tests/private-session.mjs
 ```

@@ -1,2 +1,2 @@
-import {defineConfig} from "vite";
-export default defineConfig({server:{proxy:{"/api":{target:"http://127.0.0.1:8000",timeout:0,proxyTimeout:0}}}});
+import { defineConfig } from "vite";
+export default defineConfig({ optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/core"] } });
