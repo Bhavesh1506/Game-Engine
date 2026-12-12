@@ -10,3 +10,7 @@ dist/
 .vercel/
 .env
 .env.*
+frontend/public/*.onnx
+frontend/public/*.onnx.part
+frontend/public/ort-wasm-simd-threaded.wasm
+frontend/public/ort-wasm-simd-threaded.mjs

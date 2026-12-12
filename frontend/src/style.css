@@ -8,3 +8,11 @@
 .export-error{color:#fdab83;overflow-wrap:anywhere;max-width:38ch}
 .export-result{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .export-result a{text-decoration:underline;text-underline-offset:3px}
+
+.cue{font-size:14px;color:#bac3b8;margin:-12px 0 18px}
+.script{margin-top:16px;color:#c6cbc4;font-size:14px}
+.script textarea{width:100%;resize:vertical;border-radius:5px;background:#101312;border:1px solid #414640;padding:9px;color:#e8eae8;margin:5px 0}
+.script button{padding:7px 12px}
+.scene{display:flex;align-items:center;justify-content:space-between;font-size:14px;margin-bottom:14px}
+.scene select{min-width:0;max-width:78%}
+footer{flex-wrap:wrap}

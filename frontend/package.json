@@ -3,14 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node models.mjs",
+    "prebuild": "node models.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "node --experimental-strip-types --test tests/moments.test.mjs"
   },
   "dependencies": {
     "@ffmpeg/core": "^0.12.10",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "espeak-ng": "^1.0.2",
+    "onnxruntime-web": "^1.22.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -21,6 +25,7 @@
     "eslint": "^9.20.0",
     "playwright-core": "^1.65.2",
     "postcss": "^8.5.0",
+    "prettier": "^3.10.2",
     "tailwindcss": "^3.4.17",
     "typescript": "~5.8.0",
     "typescript-eslint": "^8.25.0",
